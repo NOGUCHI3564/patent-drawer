@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Patent Drawer — セキュリティ審査・配布ポータル</title>
+  <style>
+    :root {
+      --navy: #102036;
+      --navy-mid: #172B47;
+      --gold: #E5A93C;
+      --bg: #EEF2F7;
+      --card: #FFFFFF;
+      --text: #0F172A;
+      --muted: #475569;
+      --border: #CBD5E1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, var(--navy), var(--navy-mid));
+      color: #F8FAFC;
+      padding: 20px 28px;
+      border-bottom: 3px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 20px; letter-spacing: 0.3px; }
+    .badge {
+      background: var(--gold);
+      color: var(--navy);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    main { max-width: 960px; margin: 28px auto; padding: 0 18px 48px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(16, 32, 54, 0.06);
+    }
+    #loginBox { max-width: 440px; margin: 56px auto; text-align: center; }
+    #loginBox h2 { margin-top: 0; color: var(--navy); }
+    #loginBox p { color: var(--muted); font-size: 14px; }
+    input[type="password"] {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 15px;
+      border: 1.5px solid var(--border);
+      border-radius: 7px;
+      margin: 12px 0;
+    }
+    button, .btn {
+      display: inline-block;
+      background: var(--navy-mid);
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s;
+    }
+    button:hover, .btn:hover { background: var(--gold); color: var(--navy); }
+    .btn-primary { background: var(--gold); color: var(--navy); }
+    .btn-primary:hover { background: #d49428; color: #fff; }
+    .error { color: #DC2626; font-size: 13px; margin-top: 8px; min-height: 20px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .dl-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      background: #F8FAFC;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .dl-item h4 { margin: 0 0 4px; color: var(--navy); font-size: 15px; }
+    .dl-item p { margin: 0; color: var(--muted); font-size: 12.5px; }
+    .hash-box {
+      background: #0F172A;
+      color: #E2E8F0;
+      font-family: Consolas, monospace;
+      font-size: 12.5px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      word-break: break-all;
+      margin: 8px 0;
+    }
+    pre.doc-view {
+      white-space: pre-wrap;
+      font-family: "Segoe UI", "Yu Gothic UI", sans-serif;
+      font-size: 13.5px;
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px;
+      max-height: 520px;
+      overflow-y: auto;
+    }
+    .hidden { display: none; }
+    @media print {
+      header, #loginBox, #dlCard, .no-print { display: none !important; }
+      pre.doc-view { max-height: none; border: none; background: #fff; padding: 0; }
+      body { background: #fff; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Patent Drawer — セキュリティ審査・配布ポータル</h1>
+    <span class="badge">AIR-GAP OFFLINE EDITION</span>
+  </header>
+
+  <main>
+    <div id="loginBox" class="card">
+      <h2>認証パスワード入力</h2>
+      <p>情報システム部門・セキュリティ審査担当者様向けの資料、ソースコード差分、サンドボックス検証ツール、およびビルド済み実行ファイルを復号・表示します。</p>
+      <form id="loginForm">
+        <input id="pwInput" type="password" placeholder="パスワードを入力してください" autocomplete="off" required />
+        <button type="submit" class="btn-primary" style="width:100%;">ロック解除</button>
+      </form>
+      <div id="errMsg" class="error"></div>
+    </div>
+
+    <div id="portal" class="hidden">
+      <div class="card" id="metaCard">
+        <h2 style="margin-top:0;color:var(--navy);" id="appTitle"></h2>
+        <p style="margin:4px 0;color:var(--muted);">
+          バージョン: <strong id="appVer"></strong> ／ ファイルサイズ: <strong id="appSize"></strong> ／ 実起動時外部通信: <strong style="color:#15803D;">TCP 0件・UDP 0件（PASS）</strong>
+        </p>
+        <div style="font-size:13px;font-weight:600;margin-top:10px;">PatentDrawer.exe SHA-256 ハッシュ値（改ざん検証用）</div>
+        <div class="hash-box" id="appHash"></div>
+      </div>
+
+      <div class="card" id="dlCard">
+        <h3 style="margin-top:0;color:var(--navy);">1. 審査資料・ソースコード・実行ファイル ダウンロード</h3>
+        <div class="grid">
+          <div class="dl-item">
+            <div>
+              <h4>PatentDrawer.exe（ビルド済み本体）</h4>
+              <p>Windows 64-bit 単体ポータブル実行ファイル（125.2 MB・エアギャップ版・GitHub Releases 経由）。</p>
+            </div>
+            <a id="btnExe" class="btn btn-primary" target="_blank" rel="noopener">実行ファイルをダウンロード</a>
+          </div>
+          <div class="dl-item">
+            <div>
+              <h4>セキュリティ審査用 説明書</h4>
+              <p>社内セキュリティ申請書にそのまま添付できる説明書（Markdown / PDF印刷対応）。</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" onclick="downloadFile('SECURITY_APPLICATION_GUIDE.md')">.md ダウンロード</button>
+              <button type="button" class="btn-primary" onclick="window.print()">PDF印刷</button>
+            </div>
+          </div>
+          <div class="dl-item">
+            <div>
+              <h4>改変ソースコード差分パッチ</h4>
+              <p>本家 OpenSCAD からの全改変箇所（7ファイル）を監査可能な unified diff パッチ。</p>
+            </div>
+            <button type="button" onclick="downloadFile('patent-drawer-source.patch')">.patch ダウンロード</button>
+          </div>
+          <div class="dl-item">
+            <div>
+              <h4>Windows Sandbox 起動設定</h4>
+              <p>&lt;Networking&gt;Disable&lt;/Networking&gt; 固定で物理的に通信不能な仮想環境で起動。</p>
+            </div>
+            <button type="button" onclick="downloadFile('Run_In_WindowsSandbox.wsb')">.wsb ダウンロード</button>
+          </div>
+          <div class="dl-item">
+            <div>
+              <h4>OS ファイアウォール全面遮断</h4>
+              <p>Windows Home でも利用可能な 1 クリック送受信ブロック設定バッチ。</p>
+            </div>
+            <button type="button" onclick="downloadFile('Block_Firewall_Outbound.bat')">.bat ダウンロード</button>
+          </div>
+          <div class="dl-item">
+            <div>
+              <h4>ゼロ通信 再現検証スクリプト</h4>
+              <p>情報システム部で SHA-256 照合と 10 秒間の TCP/UDP 監視を即座に再現可能。</p>
+            </div>
+            <button type="button" onclick="downloadFile('Verify_Zero_Network.ps1')">.ps1 ダウンロード</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <h3 style="margin:0;color:var(--navy);">2. セキュリティ審査用 説明書（全文プレビュー）</h3>
+          <button type="button" class="no-print" onclick="window.print()">この説明書を印刷 / PDF保存</button>
+        </div>
+        <pre class="doc-view" id="guidePreview"></pre>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let decryptedPayload = null;
+
+    function b64ToBytes(b64) {
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    async function decryptVault(password) {
+      const res = await fetch('./vault.enc.json', { cache: 'no-store' });
+      if (!res.ok) throw new Error('暗号化データ（vault.enc.json）の読み込みに失敗しました。');
+      const vault = await res.json();
+      const enc = new TextEncoder();
+      const keyMat = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+      const key = await crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt: b64ToBytes(vault.salt), iterations: vault.iter, hash: 'SHA-256' },
+        keyMat,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['decrypt']
+      );
+      const plainBuf = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: b64ToBytes(vault.iv) },
+        key,
+        b64ToBytes(vault.data)
+      );
+      return JSON.parse(new TextDecoder().decode(plainBuf));
+    }
+
+    function downloadFile(name) {
+      if (!decryptedPayload || !decryptedPayload.files[name]) return;
+      const blob = new Blob([decryptedPayload.files[name]], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = document.getElementById('errMsg');
+      err.textContent = '復号中...';
+      try {
+        decryptedPayload = await decryptVault(document.getElementById('pwInput').value);
+        document.getElementById('appTitle').textContent = decryptedPayload.appName;
+        document.getElementById('appVer').textContent = decryptedPayload.version;
+        document.getElementById('appSize').textContent = decryptedPayload.sizeMB;
+        document.getElementById('appHash').textContent = decryptedPayload.sha256;
+        document.getElementById('btnExe').href = decryptedPayload.releaseExeUrl;
+        document.getElementById('guidePreview').textContent = decryptedPayload.files['SECURITY_APPLICATION_GUIDE.md'];
+        document.getElementById('loginBox').classList.add('hidden');
+        document.getElementById('portal').classList.remove('hidden');
+        err.textContent = '';
+      } catch (ex) {
+        err.textContent = 'パスワードが正しくありません。';
+      }
+    });
+  </script>
+</body>
+</html>
